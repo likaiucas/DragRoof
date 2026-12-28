@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dragroof"
+version = "0.1.0"
+readme = "README.md"
+description = "Roof-to-footprint displacement estimation with iterative polygon translation"
+requires-python = ">=3.10"
+dependencies = ["torch>=2.6", "numpy>=1.24", "pillow>=10"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.9"]
+
+[project.scripts]
+dragroof = "dragroof.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["dragroof*"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.setuptools]
+license-files = ["LICENSE", "LICENSE-MIT", "NOTICE.md"]
