@@ -12,6 +12,7 @@ Additional packages in the tested environment included NumPy 1.23.5, OpenCV 4.7.
 export PYTHONPATH="$PWD:${PYTHONPATH:-}"
 python -c "import mmdet, mmcv, mmcv.ops; print(mmdet.__file__, mmcv.__version__)"
 python tools/train.py --help
+python tools/check_prompt_coverage.py
 # One synthetic training batch on a CUDA GPU
 python tools/train.py --config configs/FM4Foot/demo.py --work-dir work_dirs/demo
 ~~~
@@ -34,6 +35,17 @@ bash tools/dist_train.sh "$CFG" 4 --work-dir work_dirs/oblicity_dist --options l
 The portable configs set load_from to None. Supply the desired initialization explicitly. Training requires CUDA. The default schedule runs for 48 epochs. Checkpoints are not included.
 
 ## Offset inference
+
+In test mode the BONAI loader keeps boxes that lie entirely outside the image.
+The original annotation IDs are available in the image metadata as prompt_ids.
+Training still skips boxes with no image intersection. The CLI below preserves
+the input IDs directly and checks the number of predictions at every step.
+
+An off-image polygon can rasterize to an empty mask. In mask mode, two such
+prompts on the same image provide identical inputs and can yield identical
+offsets. Count these records separately when interpreting results. The legacy
+MMDetection test config reads osm_mask, while the CLI below reads roof_mask.
+Changing coverage or prompt fields requires a fresh evaluation.
 
 Use a trusted local FM4Foot checkpoint. PyTorch 1.7 uses pickle for loading. The new command wraps the original detector's forward_test and retains its cumulative mask updates. It accepts square RGB images and polygon roof_mask prompts as in [example.json](demo/example.json). Ground-truth offsets are unnecessary. The output contains one id, image_id, offset and step count per prompt. Offsets are roof minus footprint in original image pixels.
 

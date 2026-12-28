@@ -83,6 +83,9 @@ def predict(args):
             _, _, delta, absolute, flags = model.forward_test(
                 [x[None]], [[meta]], gt_bboxes=boxes, gt_masks=masks
             )
+            for series in (delta, absolute, flags):
+                if not len(series) or any(len(step) != len(batch) for step in series):
+                    raise RuntimeError(f"Prompt count mismatch for image {info['id']}")
             for i, row in enumerate(batch):
                 offset, steps = fuse(delta, absolute, flags, i)
                 yield dict(id=row["id"], image_id=info["id"], offset=offset.tolist(), steps=steps)

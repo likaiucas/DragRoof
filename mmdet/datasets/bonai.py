@@ -128,6 +128,7 @@ class BONAI(CocoDataset):
         gt_footprint_bboxes = []
         gt_only_footprint_flag = 0
 
+        prompt_ids = []
         for i, ann in enumerate(ann_info):
             if ann.get('ignore', False):
                 continue
@@ -148,7 +149,8 @@ class BONAI(CocoDataset):
 
             inter_w = max(0, min(x1 + w, img_info['width']) - max(x1, 0))
             inter_h = max(0, min(y1 + h, img_info['height']) - max(y1, 0))
-            if inter_w * inter_h == 0:
+            # Preserve the prompt order at inference, even for empty rasterized masks.
+            if not self.test_mode and inter_w * inter_h == 0:
                 continue
             # if ann['area'] <= 0 or w < 1 or h < 1:
             #     continue
@@ -170,6 +172,8 @@ class BONAI(CocoDataset):
                     else:
                         gt_only_footprint_flag = 0
 
+                if self.test_mode:
+                    prompt_ids.append(ann['id'])
                 gt_bboxes.append(bbox)
                 gt_labels.append(self.cat2label[ann['category_id']])
                 # gt_only_footprint_flag=0: use roof as mask, gt_only_footprint_flag=0:use footprint as mask
@@ -263,6 +267,8 @@ class BONAI(CocoDataset):
             offset_field=offset_field,
             only_footprint_flag=gt_only_footprint_flag)
 
+        if self.test_mode:
+            ann['prompt_ids'] = prompt_ids
         return ann
 
     def _segm2json(self, results):

@@ -342,6 +342,8 @@ class Collect(object):
         img_meta = {}
         for key in self.meta_keys:
             img_meta[key] = results[key]
+        if 'prompt_ids' in results.get('ann_info', {}):
+            img_meta['prompt_ids'] = results['ann_info']['prompt_ids']
         data['img_metas'] = DC(img_meta, cpu_only=True)
         for key in self.keys:
             data[key] = results[key]
