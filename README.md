@@ -4,11 +4,26 @@
 
 [ObliCity dataset on ScienceDB](https://www.scidb.cn/s/JjIvyu) · [50-image re-annotation experiment](experiments/reannotation/README.md) · [简体中文](README.zh-CN.md)
 
-The original ObliCity dataset is available at <https://www.scidb.cn/s/JjIvyu>. This repository includes the standalone DragRoof implementation and an independent repeat-annotation study on 50 test images.
+The original ObliCity dataset is available at <https://www.scidb.cn/s/JjIvyu>. The original research implementation uses the [MMDetection fork](mmdet) in this checkout. The [standalone PyTorch implementation](dragroof) uses a separate environment.
+
+## Original MMDetection implementation
+
+Start with [the training and inference guide](MMDETECTION.md). The research code retains the internal names FM4Foot and FMFoot.
+
+| Component | Source |
+| --- | --- |
+| Detector and iterative inference | [FM4Foot.py](mmdet/models/detectors/FM4Foot.py) |
+| Mask, displacement and continuation heads | [fm_decoder.py](mmdet/models/roi_heads/fm_decoder.py) |
+| Data loading and transforms | [datasets](mmdet/datasets) |
+| MMCV extensions | [mmcv_custom](mmcv_custom) |
+| BONAI and ObliCity configurations | [configs/FM4Foot](configs/FM4Foot) |
+| Training and prediction | [train.py](tools/train.py), [dist_train.sh](tools/dist_train.sh), [test_offset.py](tools/test_offset.py) |
+
+## Standalone PyTorch implementation
 
 This PyTorch implementation takes an RGB image and roof polygons. For each annotation it estimates one displacement vector and translates every vertex by the same amount. It preserves annotation IDs even when two prompts have the same bounding box. No MMDetection, MMCV or custom CUDA extensions are required.
 
-## Quick start
+### Quick start
 
 Use Python 3.10+ with an appropriate PyTorch build for your machine. From the repository root:
 
@@ -35,7 +50,7 @@ python -m dragroof train --tiny --images demo --annotations demo/example.json --
 python -m dragroof predict --images demo --annotations demo/example.json --weights runs/tiny/last.pth --output runs/tiny/pred.json
 ```
 
-## Data and coordinates
+### Data and coordinates
 
 The JSON input follows the ObliCity structure. Image filenames are relative to the image directory. Every annotation needs a unique ID, image ID and roof. Use flat alternating x,y pixel coordinates or a list of exterior rings. Holes and RLE are unsupported.
 
@@ -51,7 +66,7 @@ The JSON input follows the ObliCity structure. Image filenames are relative to t
 - The JSON output stores `id`, `image_id`, `offset`, `steps` and translated `footprint_mask` rings. The evaluator joins on IDs, rejects duplicate or mismatched predictions, reports missing IDs and computes errors on matched records.
 - EPE and LE use pixels. AE uses radians and is zero if either vector has zero length. Group means use the open intervals (0,10), ..., (90,100), (100,infinity). Boundary cases stay in the overall means. An unweighted mean across all eleven groups is null when any group is empty.
 
-## Training and conversion
+### Training and conversion
 
 ```bash
 python -m dragroof train --images data/images --annotations data/train.json --weights checkpoints/dragroof_vit_b.pth --freeze-encoder --epochs 10 --max-prompts 8 --output runs/finetune
@@ -62,7 +77,7 @@ Training uses one image per step, SGD, linear warmup, random flips and one share
 
 Conversion accepts a tensor dictionary or a weights-only-loadable checkpoint containing `state_dict`. It removes a leading `module.` and legacy pixel buffers, checks all parameter shapes strictly and saves a new file. For a trusted legacy training archive containing other Python objects, first export its tensor state dictionary in the original environment.
 
-## Compatibility and scope
+### Compatibility and scope
 
 The encoder and decoder preserve the ViT-B checkpoint layout, including the order of the global, residual and continuation heads. The old flag estimates continuation. We use one minus its sigmoid probability as the stop score. By default a score above 0.5 stops the trajectory, with five predictions at most.
 
